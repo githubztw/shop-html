@@ -1,0 +1,211 @@
+/* === Banner === */
+.banner-section {
+  background: var(--color-white);
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  margin-top: 0;
+  padding: 0;
+}
+
+.banner-track {
+  display: flex;
+  transition: transform 0.5s ease;
+}
+
+.banner-slide {
+  min-width: 100%;
+}
+
+.banner-bg {
+  height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+}
+
+.banner-bg h2 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.banner-bg p {
+  font-size: 1.2rem;
+  opacity: 0.9;
+}
+
+.banner-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,0.3);
+  color: #fff;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  transition: background 0.3s;
+}
+
+.banner-btn:hover {
+  background: rgba(255,255,255,0.5);
+}
+
+.banner-prev { left: 12px; }
+.banner-next { right: 12px; }
+
+.banner-dots {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.banner-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.banner-dot.active {
+  background: #fff;
+}
+
+/* === Product Grid === */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+/* === Product Card === */
+.product-card {
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: box-shadow 0.3s, transform 0.3s;
+  display: block;
+}
+
+.product-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+.product-img-wrap {
+  position: relative;
+  aspect-ratio: 1;
+  background: #fafafa;
+}
+
+.product-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.product-info {
+  padding: 12px;
+}
+
+.product-name {
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.product-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.price-current {
+  color: var(--color-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.price-original {
+  color: var(--color-text-lighter);
+  font-size: 0.8rem;
+  text-decoration: line-through;
+}
+
+.product-sales {
+  font-size: 0.75rem;
+  color: var(--color-text-lighter);
+}
+
+/* === Promo Countdown === */
+.promo-countdown {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-left: 12px;
+}
+
+/* === Section === */
+.section {
+  margin-top: 40px;
+}
+
+/* === Responsive === */
+@media (max-width: 1024px) {
+  .product-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .banner-bg {
+    height: 280px;
+  }
+  .banner-bg h2 {
+    font-size: 1.6rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .banner-bg {
+    height: 200px;
+  }
+  .banner-bg h2 {
+    font-size: 1.3rem;
+  }
+  .banner-bg p {
+    font-size: 0.95rem;
+  }
+}

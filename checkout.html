@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>结算 - ShopNow</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/checkout.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="header-logo">ShopNow</a>
+      <form class="header-search" onsubmit="handleSearch(event)">
+        <input type="search" name="q" placeholder="搜索商品" aria-label="搜索商品">
+        <button type="submit">搜索</button>
+      </form>
+      <a href="cart.html" class="header-cart" aria-label="购物车">
+        &#128722;
+        <span class="cart-badge"></span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container checkout-page">
+    <h1 class="checkout-title">确认订单</h1>
+
+    <div class="checkout-grid" id="checkoutContent">
+      <!-- Dynamically rendered -->
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>&copy; 2026 ShopNow. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/data/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    function renderCheckout() {
+      const items = Cart.getItems();
+      const container = document.getElementById('checkoutContent');
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">&#128722;</div>
+            <p>购物车是空的，先去选购商品吧</p>
+            <a href="products.html" class="btn btn-primary">去逛逛</a>
+          </div>
+        `;
+        return;
+      }
+
+      const total = Cart.total();
+
+      container.innerHTML = `
+        <div class="checkout-left">
+          <section class="checkout-section">
+            <h2>收货信息</h2>
+            <form id="addressForm" onsubmit="submitOrder(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="name">收货人 *</label>
+                  <input type="text" id="name" required placeholder="请输入姓名">
+                </div>
+                <div class="form-group">
+                  <label for="phone">手机号码 *</label>
+                  <input type="tel" id="phone" required placeholder="请输入手机号码" pattern="1[3-9]\d{9}">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="address">收货地址 *</label>
+                <input type="text" id="address" required placeholder="省/市/区 + 详细地址">
+              </div>
+              <div class="form-group">
+                <label for="note">备注（选填）</label>
+                <textarea id="note" rows="2" placeholder="如有特殊需求请备注"></textarea>
+              </div>
+            </form>
+          </section>
+
+          <section class="checkout-section">
+            <h2>订单商品</h2>
+            <div class="checkout-items">
+              ${items.map(item => `
+                <div class="checkout-item">
+                  <img src="${item.image}" alt="${item.name}" class="checkout-item-img">
+                  <div class="checkout-item-info">
+                    <p class="checkout-item-name">${item.name}</p>
+                    ${Object.values(item.spec).length > 0 ? `<p class="checkout-item-spec">${Object.values(item.spec).join(' / ')}</p>` : ''}
+                  </div>
+                  <span class="checkout-item-price">&yen;${Util.formatPrice(item.price * item.quantity)}</span>
+                  <span class="checkout-item-qty">x${item.quantity}</span>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+
+        <aside class="checkout-right">
+          <div class="checkout-summary">
+            <h3>订单摘要</h3>
+            <div class="summary-row">
+              <span>商品总数</span>
+              <span>${Cart.count()} 件</span>
+            </div>
+            <div class="summary-row">
+              <span>商品金额</span>
+              <span>&yen;${Util.formatPrice(total)}</span>
+            </div>
+            <div class="summary-row">
+              <span>运费</span>
+              <span>免运费</span>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-row summary-total">
+              <span>应付总额</span>
+              <span>&yen;${Util.formatPrice(total)}</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="submitOrder()">提交订单</button>
+          </div>
+        </aside>
+      `;
+    }
+
+    function submitOrder(e) {
+      if (e) e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const address = document.getElementById('address').value.trim();
+
+      if (!name) { Util.showToast('请填写收货人姓名'); return; }
+      if (!phone) { Util.showToast('请填写手机号码'); return; }
+      if (!/^1[3-9]\d{9}$/.test(phone)) { Util.showToast('请填写正确的手机号码'); return; }
+      if (!address) { Util.showToast('请填写收货地址'); return; }
+
+      // Save order to localStorage
+      const order = {
+        id: Util.uid(),
+        name,
+        phone,
+        address,
+        note: document.getElementById('note').value.trim(),
+        items: Cart.getItems(),
+        total: Cart.total(),
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        const orders = JSON.parse(localStorage.getItem('shop_orders') || '[]');
+        orders.unshift(order);
+        localStorage.setItem('shop_orders', JSON.stringify(orders));
+      } catch (e) {
+        // ignore
+      }
+
+      Cart.clear();
+      Util.updateCartBadge();
+      Util.showToast('订单提交成功！');
+      renderOrderSuccess(order);
+    }
+
+    function renderOrderSuccess(order) {
+      document.getElementById('checkoutContent').innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;background:var(--color-white);border-radius:var(--radius-md);padding:60px 20px;">
+          <div style="font-size:4rem;margin-bottom:16px;">&#9989;</div>
+          <h2 style="font-size:1.4rem;margin-bottom:8px;">订单提交成功！</h2>
+          <p style="color:var(--color-text-light);margin-bottom:4px;">订单编号：${order.id}</p>
+          <p style="color:var(--color-text-light);margin-bottom:4px;">收货人：${order.name} ${order.phone}</p>
+          <p style="color:var(--color-text-light);margin-bottom:4px;">地址：${order.address}</p>
+          <p style="color:var(--color-text-light);margin-bottom:20px;">应付金额：<strong style="color:var(--color-primary);font-size:1.2rem;">&yen;${Util.formatPrice(order.total)}</strong></p>
+          <a href="index.html" class="btn btn-primary">返回首页</a>
+          <a href="products.html" class="btn btn-outline" style="margin-left:12px;">继续购物</a>
+        </div>
+      `;
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = e.target.q.value.trim();
+      if (q) {
+        window.location.href = `products.html?q=${encodeURIComponent(q)}`;
+      }
+    }
+
+    renderCheckout();
+  </script>
+</body>
+</html>

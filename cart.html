@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>购物车 - ShopNow</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/cart.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="header-logo">ShopNow</a>
+      <form class="header-search" onsubmit="handleSearch(event)">
+        <input type="search" name="q" placeholder="搜索商品" aria-label="搜索商品">
+        <button type="submit">搜索</button>
+      </form>
+      <a href="cart.html" class="header-cart" aria-label="购物车">
+        &#128722;
+        <span class="cart-badge"></span>
+      </a>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html">首页</a>
+      <a href="products.html?category=手机数码">手机数码</a>
+      <a href="products.html?category=电脑办公">电脑办公</a>
+      <a href="products.html?category=家用电器">家用电器</a>
+      <a href="products.html?category=服饰鞋包">服饰鞋包</a>
+      <a href="products.html?category=食品生鲜">食品生鲜</a>
+      <a href="products.html?category=图书音像">图书音像</a>
+    </div>
+  </nav>
+
+  <main class="container cart-page">
+    <h1 class="cart-title">我的购物车</h1>
+
+    <div id="cartContent">
+      <!-- Dynamically rendered -->
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>&copy; 2026 ShopNow. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/data/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    function renderCart() {
+      const items = Cart.getItems();
+      const container = document.getElementById('cartContent');
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">&#128722;</div>
+            <p>购物车是空的</p>
+            <a href="products.html" class="btn btn-primary">去逛逛</a>
+          </div>
+        `;
+        return;
+      }
+
+      const total = Cart.total();
+
+      container.innerHTML = `
+        <div class="cart-table-wrap">
+          <table class="cart-table">
+            <thead>
+              <tr>
+                <th style="width:40px;">
+                  <input type="checkbox" id="selectAll" checked onchange="toggleSelectAll(this)" aria-label="全选">
+                </th>
+                <th>商品</th>
+                <th style="width:100px;">单价</th>
+                <th style="width:140px;">数量</th>
+                <th style="width:100px;">小计</th>
+                <th style="width:60px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((item, idx) => `
+                <tr class="cart-item" data-index="${idx}">
+                  <td>
+                    <input type="checkbox" class="item-checkbox" checked onchange="updateTotal()" aria-label="选择商品">
+                  </td>
+                  <td>
+                    <div class="cart-item-info">
+                      <img src="${item.image}" alt="${item.name}" class="cart-item-img">
+                      <div>
+                        <p class="cart-item-name">${item.name}</p>
+                        ${Object.values(item.spec).length > 0 ? `<p class="cart-item-spec">${Object.values(item.spec).join(' / ')}</p>` : ''}
+                      </div>
+                    </div>
+                  </td>
+                  <td>&yen;${Util.formatPrice(item.price)}</td>
+                  <td>
+                    <div class="quantity-control cart-qty">
+                      <button onclick="changeItemQty(${idx}, -1)" aria-label="减少">-</button>
+                      <span>${item.quantity}</span>
+                      <button onclick="changeItemQty(${idx}, 1)" aria-label="增加">+</button>
+                    </div>
+                  </td>
+                  <td class="cart-subtotal">&yen;${Util.formatPrice(item.price * item.quantity)}</td>
+                  <td>
+                    <button class="cart-remove" onclick="removeItem(${idx})" aria-label="删除">删除</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cart-footer">
+          <div class="cart-footer-left">
+            <label class="select-all-label">
+              <input type="checkbox" id="selectAllBottom" checked onchange="syncSelectAll(this)">
+              全选
+            </label>
+            <button class="cart-remove" onclick="removeSelected()">删除选中</button>
+          </div>
+          <div class="cart-footer-right">
+            <span class="cart-total-label">合计：</span>
+            <span class="cart-total-price" id="totalPrice">&yen;${Util.formatPrice(total)}</span>
+            <button class="btn btn-primary btn-large" onclick="goCheckout()" style="margin-left:16px;">去结算</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function getSelectedIndices() {
+      const checked = [];
+      document.querySelectorAll('.item-checkbox').forEach((cb, i) => {
+        if (cb.checked) checked.push(i);
+      });
+      return checked;
+    }
+
+    function updateTotal() {
+      const items = Cart.getItems();
+      const selected = getSelectedIndices();
+      const total = selected.reduce((sum, idx) => sum + items[idx].price * items[idx].quantity, 0);
+      document.getElementById('totalPrice').textContent = `¥${Util.formatPrice(total)}`;
+
+      // Update select all checkbox
+      const allChecked = selected.length === items.length;
+      document.getElementById('selectAll').checked = allChecked;
+      const bottomAll = document.getElementById('selectAllBottom');
+      if (bottomAll) bottomAll.checked = allChecked;
+    }
+
+    function toggleSelectAll(el) {
+      document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = el.checked);
+      const bottomAll = document.getElementById('selectAllBottom');
+      if (bottomAll) bottomAll.checked = el.checked;
+      updateTotal();
+    }
+
+    function syncSelectAll(el) {
+      document.getElementById('selectAll').checked = el.checked;
+      document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = el.checked);
+      updateTotal();
+    }
+
+    function changeItemQty(idx, delta) {
+      const items = Cart.getItems();
+      const item = items[idx];
+      const newQty = item.quantity + delta;
+      if (newQty < 1) return;
+      Cart.update(item.productId, item.spec, newQty);
+      renderCart();
+      Util.updateCartBadge();
+    }
+
+    function removeItem(idx) {
+      const items = Cart.getItems();
+      const item = items[idx];
+      Cart.remove(item.productId, item.spec);
+      renderCart();
+      Util.updateCartBadge();
+      Util.showToast('已移除');
+    }
+
+    function removeSelected() {
+      const items = Cart.getItems();
+      const selected = getSelectedIndices();
+      if (selected.length === 0) {
+        Util.showToast('请先选择商品');
+        return;
+      }
+      const keys = selected.map(i => ({ productId: items[i].productId, spec: items[i].spec }));
+      Cart.removeMany(keys);
+      renderCart();
+      Util.updateCartBadge();
+      Util.showToast('已移除选中商品');
+    }
+
+    function goCheckout() {
+      const selected = getSelectedIndices();
+      if (selected.length === 0) {
+        Util.showToast('请先选择要结算的商品');
+        return;
+      }
+      window.location.href = 'checkout.html';
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = e.target.q.value.trim();
+      if (q) {
+        window.location.href = `products.html?q=${encodeURIComponent(q)}`;
+      }
+    }
+
+    // Listen for cart updates
+    window.addEventListener('cart-updated', () => {
+      renderCart();
+      Util.updateCartBadge();
+    });
+
+    renderCart();
+  </script>
+</body>
+</html>

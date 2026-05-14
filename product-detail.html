@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品详情 - ShopNow</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/product-detail.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="header-logo">ShopNow</a>
+      <form class="header-search" onsubmit="handleSearch(event)">
+        <input type="search" name="q" placeholder="搜索商品" aria-label="搜索商品">
+        <button type="submit">搜索</button>
+      </form>
+      <a href="cart.html" class="header-cart" aria-label="购物车">
+        &#128722;
+        <span class="cart-badge"></span>
+      </a>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html">首页</a>
+      <a href="products.html?category=手机数码">手机数码</a>
+      <a href="products.html?category=电脑办公">电脑办公</a>
+      <a href="products.html?category=家用电器">家用电器</a>
+      <a href="products.html?category=服饰鞋包">服饰鞋包</a>
+      <a href="products.html?category=食品生鲜">食品生鲜</a>
+      <a href="products.html?category=图书音像">图书音像</a>
+    </div>
+  </nav>
+
+  <main class="container" id="detailMain">
+    <!-- Dynamically rendered -->
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>&copy; 2026 ShopNow. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/data/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const productId = parseInt(Util.getParam('id'));
+    const product = PRODUCTS.find(p => p.id === productId);
+
+    if (!product) {
+      document.getElementById('detailMain').innerHTML = `
+        <div class="empty-state">
+          <div class="icon">&#128533;</div>
+          <p>商品不存在或已下架</p>
+          <a href="products.html" class="btn btn-primary">返回商品列表</a>
+        </div>
+      `;
+    } else {
+      document.title = `${product.name} - ShopNow`;
+      renderDetail();
+    }
+
+    function renderDetail() {
+      let selectedSpec = {};
+      Object.keys(product.specs).forEach(key => {
+        selectedSpec[key] = product.specs[key][0];
+      });
+
+      const discount = Math.round((1 - product.price / product.originalPrice) * 100);
+
+      document.getElementById('detailMain').innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-gallery">
+            <div class="detail-main-img">
+              <img src="${product.images[0]}" alt="${product.name}">
+            </div>
+          </div>
+
+          <div class="detail-info">
+            <h1 class="detail-name">${product.name}</h1>
+            <p class="detail-desc">${product.desc}</p>
+
+            <div class="detail-price-box">
+              <span class="price-current">&yen;${Util.formatPrice(product.price)}</span>
+              ${product.originalPrice > product.price ? `<span class="price-original">&yen;${Util.formatPrice(product.originalPrice)}</span>` : ''}
+              ${discount > 0 ? `<span class="detail-discount-tag">直降${discount}%</span>` : ''}
+            </div>
+
+            <div class="detail-sales">已售 ${product.sales > 10000 ? (product.sales / 10000).toFixed(1) + '万' : product.sales} | 库存 ${product.stock}</div>
+
+            ${Object.entries(product.specs).map(([key, values]) => `
+              <div class="spec-group">
+                <label class="spec-label">${key === 'color' ? '颜色' : key === 'size' ? '尺码' : key === 'storage' ? '存储' : key === 'switch' ? '轴体' : key === 'spec' ? '规格' : key}</label>
+                <div class="spec-options" data-spec="${key}">
+                  ${values.map((v, i) => `<button class="spec-btn${i === 0 ? ' active' : ''}" data-value="${v}">${v}</button>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+
+            <div class="quantity-group">
+              <label class="spec-label">数量</label>
+              <div class="quantity-control">
+                <button onclick="changeQty(-1)" aria-label="减少数量">-</button>
+                <input type="number" value="1" min="1" max="${product.stock}" id="qtyInput" readonly>
+                <button onclick="changeQty(1)" aria-label="增加数量">+</button>
+              </div>
+            </div>
+
+            <div class="detail-actions">
+              <button class="btn btn-primary btn-large" onclick="addToCart()">加入购物车</button>
+              <button class="btn btn-outline btn-large" onclick="buyNow()">立即购买</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h2>商品详情</h2>
+          <div class="detail-content">
+            <p>${product.desc}</p>
+            <p style="margin-top:16px;color:var(--color-text-lighter);">品类：${product.category}</p>
+            <p style="color:var(--color-text-lighter);">库存：${product.stock} 件</p>
+          </div>
+        </div>
+      `;
+
+      // Bind spec selection
+      document.querySelectorAll('.spec-options').forEach(group => {
+        group.addEventListener('click', (e) => {
+          const btn = e.target.closest('.spec-btn');
+          if (!btn) return;
+          group.querySelectorAll('.spec-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          // Update selected spec
+          const specKey = group.dataset.spec;
+          selectedSpec[specKey] = btn.dataset.value;
+        });
+      });
+    }
+
+    function getSelectedSpec() {
+      const spec = {};
+      document.querySelectorAll('.spec-options').forEach(group => {
+        const active = group.querySelector('.spec-btn.active');
+        if (active) {
+          spec[group.dataset.spec] = active.dataset.value;
+        }
+      });
+      return spec;
+    }
+
+    function changeQty(delta) {
+      const input = document.getElementById('qtyInput');
+      let val = parseInt(input.value) + delta;
+      val = Math.max(1, Math.min(product.stock, val));
+      input.value = val;
+    }
+
+    function getQuantity() {
+      return parseInt(document.getElementById('qtyInput').value) || 1;
+    }
+
+    function addToCart() {
+      const spec = getSelectedSpec();
+      const qty = getQuantity();
+      Cart.add(product, spec, qty);
+      Util.updateCartBadge();
+      Util.showToast('已加入购物车');
+    }
+
+    function buyNow() {
+      addToCart();
+      window.location.href = 'cart.html';
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = e.target.q.value.trim();
+      if (q) {
+        window.location.href = `products.html?q=${encodeURIComponent(q)}`;
+      }
+    }
+  </script>
+</body>
+</html>

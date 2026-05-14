@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopNow - 品质生活，尽在掌握</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="header-logo">ShopNow</a>
+      <form class="header-search" onsubmit="handleSearch(event)">
+        <input type="search" name="q" placeholder="搜索商品" aria-label="搜索商品">
+        <button type="submit">搜索</button>
+      </form>
+      <a href="cart.html" class="header-cart" aria-label="购物车">
+        &#128722;
+        <span class="cart-badge"></span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Category Navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="active">首页</a>
+      <a href="products.html?category=手机数码">手机数码</a>
+      <a href="products.html?category=电脑办公">电脑办公</a>
+      <a href="products.html?category=家用电器">家用电器</a>
+      <a href="products.html?category=服饰鞋包">服饰鞋包</a>
+      <a href="products.html?category=食品生鲜">食品生鲜</a>
+      <a href="products.html?category=图书音像">图书音像</a>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Banner Carousel -->
+    <section class="banner-section">
+      <div class="banner container">
+        <div class="banner-track" id="bannerTrack">
+          <div class="banner-slide">
+            <div class="banner-bg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+              <h2>年中大促 狂欢开启</h2>
+              <p>数码好货 低至5折</p>
+            </div>
+          </div>
+          <div class="banner-slide">
+            <div class="banner-bg" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+              <h2>夏日新品 清凉来袭</h2>
+              <p>服饰鞋包 满300减50</p>
+            </div>
+          </div>
+          <div class="banner-slide">
+            <div class="banner-bg" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+              <h2>图书音像 满100减30</h2>
+              <p>好书相伴 知识无限</p>
+            </div>
+          </div>
+        </div>
+        <button class="banner-btn banner-prev" onclick="changeBanner(-1)" aria-label="上一张">&#10094;</button>
+        <button class="banner-btn banner-next" onclick="changeBanner(1)" aria-label="下一张">&#10095;</button>
+        <div class="banner-dots" id="bannerDots"></div>
+      </div>
+    </section>
+
+    <!-- Recommended Products -->
+    <section class="section container" style="margin-top: 40px;">
+      <h2 class="section-title">
+        为你推荐
+        <a href="products.html" class="more">查看更多 &gt;</a>
+      </h2>
+      <div class="product-grid" id="recommendedGrid"></div>
+    </section>
+
+    <!-- Promotion Area -->
+    <section class="section container" style="margin-top: 40px;">
+      <h2 class="section-title">
+        限时促销
+        <span class="promo-countdown" id="countdown"></span>
+      </h2>
+      <div class="product-grid" id="promoGrid"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h4>购物指南</h4>
+        <p>购物流程</p>
+        <p>会员介绍</p>
+        <p>常见问题</p>
+      </div>
+      <div class="footer-col">
+        <h4>配送方式</h4>
+        <p>上门自提</p>
+        <p>快递运输</p>
+        <p>配送范围</p>
+      </div>
+      <div class="footer-col">
+        <h4>售后服务</h4>
+        <p>退换货政策</p>
+        <p>退款说明</p>
+        <p>联系客服</p>
+      </div>
+      <div class="footer-col">
+        <h4>关于我们</h4>
+        <p>公司介绍</p>
+        <p>加入我们</p>
+        <p>联系我们</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 ShopNow. All rights reserved. 这是一个演示项目。</p>
+    </div>
+  </footer>
+
+  <script src="js/data/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // === Banner Carousel ===
+    let bannerIdx = 0;
+    const totalSlides = 3;
+    const track = document.getElementById('bannerTrack');
+    const dotsContainer = document.getElementById('bannerDots');
+
+    // Create dots
+    for (let i = 0; i < totalSlides; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'banner-dot' + (i === 0 ? ' active' : '');
+      dot.onclick = () => goToBanner(i);
+      dotsContainer.appendChild(dot);
+    }
+
+    function goToBanner(idx) {
+      bannerIdx = idx;
+      track.style.transform = `translateX(-${idx * 100}%)`;
+      document.querySelectorAll('.banner-dot').forEach((d, i) => {
+        d.classList.toggle('active', i === idx);
+      });
+    }
+
+    function changeBanner(dir) {
+      goToBanner((bannerIdx + dir + totalSlides) % totalSlides);
+    }
+
+    // Auto-play
+    setInterval(() => changeBanner(1), 4000);
+
+    // === Search ===
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = e.target.q.value.trim();
+      if (q) {
+        window.location.href = `products.html?q=${encodeURIComponent(q)}`;
+      }
+    }
+
+    // === Product Card Render ===
+    function renderProductCard(product) {
+      const discount = Math.round((1 - product.price / product.originalPrice) * 100);
+      return `
+        <a href="product-detail.html?id=${product.id}" class="product-card">
+          <div class="product-img-wrap">
+            <img src="${product.images[0]}" alt="${product.name}" loading="lazy">
+            ${discount > 0 ? `<span class="product-tag">-${discount}%</span>` : ''}
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">${product.name}</h3>
+            <div class="product-price">
+              <span class="price-current">&yen;${Util.formatPrice(product.price)}</span>
+              ${product.originalPrice > product.price ? `<span class="price-original">&yen;${Util.formatPrice(product.originalPrice)}</span>` : ''}
+            </div>
+            <span class="product-sales">已售 ${product.sales > 10000 ? (product.sales / 10000).toFixed(1) + '万' : product.sales}</span>
+          </div>
+        </a>
+      `;
+    }
+
+    // === Render Recommended ===
+    const recommended = PRODUCTS.filter(p => p.isRecommended).slice(0, 6);
+    document.getElementById('recommendedGrid').innerHTML = recommended.map(renderProductCard).join('');
+
+    // === Render Promotions ===
+    const promotions = PRODUCTS.filter(p => p.isPromotion).slice(0, 4);
+    document.getElementById('promoGrid').innerHTML = promotions.map(renderProductCard).join('');
+
+    // === Countdown Timer (next 24h) ===
+    function updateCountdown() {
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(23, 59, 59, 999);
+      const diff = end - now;
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      document.getElementById('countdown').textContent =
+        `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>

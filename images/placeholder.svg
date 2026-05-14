@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#f0f0f0"/>
+  <rect x="125" y="160" width="150" height="80" rx="8" fill="#ccc"/>
+  <text x="200" y="208" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#999">商品图片</text>
+</svg>

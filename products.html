@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品列表 - ShopNow</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/products.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="header-logo">ShopNow</a>
+      <form class="header-search" onsubmit="handleSearch(event)">
+        <input type="search" name="q" placeholder="搜索商品" aria-label="搜索商品">
+        <button type="submit">搜索</button>
+      </form>
+      <a href="cart.html" class="header-cart" aria-label="购物车">
+        &#128722;
+        <span class="cart-badge"></span>
+      </a>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html">首页</a>
+      <a href="products.html?category=手机数码">手机数码</a>
+      <a href="products.html?category=电脑办公">电脑办公</a>
+      <a href="products.html?category=家用电器">家用电器</a>
+      <a href="products.html?category=服饰鞋包">服饰鞋包</a>
+      <a href="products.html?category=食品生鲜">食品生鲜</a>
+      <a href="products.html?category=图书音像">图书音像</a>
+    </div>
+  </nav>
+
+  <main class="container products-page">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h3>商品分类</h3>
+      <ul class="category-list" id="categoryList">
+        <li><a href="products.html" class="category-link" data-category="">全部分类</a></li>
+      </ul>
+    </aside>
+
+    <!-- Product Area -->
+    <section class="products-area">
+      <div class="products-toolbar">
+        <p class="products-result" id="resultInfo"></p>
+        <div class="sort-bar">
+          <button class="sort-btn active" data-sort="default">默认</button>
+          <button class="sort-btn" data-sort="price-asc">价格 ↑</button>
+          <button class="sort-btn" data-sort="price-desc">价格 ↓</button>
+        </div>
+      </div>
+      <div class="product-grid" id="productGrid"></div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="icon">&#128270;</div>
+        <p>没有找到相关商品</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>&copy; 2026 ShopNow. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/data/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // === State ===
+    const params = new URLSearchParams(location.search);
+    let currentCategory = params.get('category') || '';
+    let currentSearch = params.get('q') || '';
+    let currentSort = 'default';
+
+    // === Init ===
+    function init() {
+      // Set search input
+      if (currentSearch) {
+        document.querySelector('.header-search input').value = currentSearch;
+      }
+      // Set active nav link
+      document.querySelectorAll('.nav-inner a').forEach(a => {
+        const hrefCat = new URLSearchParams(a.href.split('?')[1] || '').get('category');
+        a.classList.toggle('active', hrefCat === currentCategory);
+      });
+      // Render category list
+      renderCategories();
+      // Render products
+      renderProducts();
+    }
+
+    // === Render Categories ===
+    function renderCategories() {
+      const categories = Util.getCategories();
+      const list = document.getElementById('categoryList');
+      categories.forEach(cat => {
+        const li = document.createElement('li');
+        li.innerHTML = `<a href="products.html?category=${encodeURIComponent(cat)}" class="category-link${cat === currentCategory ? ' active' : ''}" data-category="${cat}">${cat}</a>`;
+        list.appendChild(li);
+      });
+      // Highlight "全部"
+      if (!currentCategory) {
+        list.querySelector('[data-category=""]').classList.add('active');
+      }
+    }
+
+    // === Filter & Sort ===
+    function getFilteredProducts() {
+      let items = [...PRODUCTS];
+
+      if (currentCategory) {
+        items = items.filter(p => p.category === currentCategory);
+      }
+
+      if (currentSearch) {
+        const keyword = currentSearch.toLowerCase();
+        items = items.filter(p => p.name.toLowerCase().includes(keyword));
+      }
+
+      switch (currentSort) {
+        case 'price-asc':
+          items.sort((a, b) => a.price - b.price);
+          break;
+        case 'price-desc':
+          items.sort((a, b) => b.price - a.price);
+          break;
+        default:
+          items.sort((a, b) => b.sales - a.sales);
+      }
+
+      return items;
+    }
+
+    // === Render ===
+    function renderProducts() {
+      const items = getFilteredProducts();
+      const grid = document.getElementById('productGrid');
+      const empty = document.getElementById('emptyState');
+      const info = document.getElementById('resultInfo');
+
+      let label = currentSearch ? `"${currentSearch}" 的搜索结果` : (currentCategory || '全部商品');
+      info.textContent = `共 ${items.length} 件商品`;
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+      grid.innerHTML = items.map(p => {
+        const discount = Math.round((1 - p.price / p.originalPrice) * 100);
+        return `
+          <a href="product-detail.html?id=${p.id}" class="product-card">
+            <div class="product-img-wrap">
+              <img src="${p.images[0]}" alt="${p.name}" loading="lazy">
+              ${discount > 0 ? `<span class="product-tag">-${discount}%</span>` : ''}
+            </div>
+            <div class="product-info">
+              <h3 class="product-name">${highlightMatch(p.name, currentSearch)}</h3>
+              <div class="product-price">
+                <span class="price-current">&yen;${Util.formatPrice(p.price)}</span>
+                ${p.originalPrice > p.price ? `<span class="price-original">&yen;${Util.formatPrice(p.originalPrice)}</span>` : ''}
+              </div>
+              <span class="product-sales">已售 ${p.sales > 10000 ? (p.sales / 10000).toFixed(1) + '万' : p.sales}</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function highlightMatch(text, keyword) {
+      if (!keyword) return text;
+      const regex = new RegExp(`(${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+      return text.replace(regex, '<mark style="background:#fff3cd;padding:0 2px;">$1</mark>');
+    }
+
+    // === Sort Handler ===
+    document.querySelector('.sort-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.sort-btn');
+      if (!btn) return;
+      currentSort = btn.dataset.sort;
+      document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderProducts();
+    });
+
+    // === Search Handler ===
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = e.target.q.value.trim();
+      if (q) {
+        currentSearch = q;
+        currentCategory = '';
+        window.location.href = `products.html?q=${encodeURIComponent(q)}`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
